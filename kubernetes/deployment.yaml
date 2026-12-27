@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: credit-card-default
+  labels:
+    app: credit-card-default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: credit-card-default
+  template:
+    metadata:
+      labels:
+        app: credit-card-default
+    spec:
+      containers:
+        - name: credit-card-api
+          image: credit-card-default-service:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"

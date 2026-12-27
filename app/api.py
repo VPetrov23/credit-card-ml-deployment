@@ -15,7 +15,7 @@ def health():
 @app.route("/predict", methods=["POST"])
 def predict():
     try:
-        input_data = request.get_json()
+        input_data = request.get_json(silent=True)
 
         if input_data is None:
             return jsonify({
