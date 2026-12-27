@@ -4,18 +4,17 @@ from pathlib import Path
 
 import pytest
 
-# Добавляем папку app в путь импорта
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "app"))
 
-from api import app
+import api
 
 
 @pytest.fixture
 def client():
-    app.config["TESTING"] = True
+    api.app.config["TESTING"] = True
 
-    with app.test_client() as client:
+    with api.app.test_client() as client:
         yield client
 
 
@@ -36,7 +35,15 @@ def test_health(client):
     assert data["model_version"] == "v1"
 
 
-def test_predict_success(client):
+def test_predict_success(client, monkeypatch):
+    def mock_predict(input_data):
+        return {
+            "prediction": 1,
+            "probability": 0.7898
+        }
+
+    monkeypatch.setattr(api, "predict_default", mock_predict)
+
     response = client.post(
         "/predict",
         json=load_request()
@@ -46,14 +53,16 @@ def test_predict_success(client):
 
     data = response.get_json()
 
-    assert "prediction" in data
-    assert "probability" in data
-
-    assert data["prediction"] in [0, 1]
-    assert 0 <= data["probability"] <= 1
+    assert data["prediction"] == 1
+    assert data["probability"] == 0.7898
 
 
-def test_predict_missing_features(client):
+def test_predict_missing_features(client, monkeypatch):
+    def mock_predict(input_data):
+        raise ValueError("Missing features: ['AGE']")
+
+    monkeypatch.setattr(api, "predict_default", mock_predict)
+
     response = client.post(
         "/predict",
         json={"LIMIT_BAL": 20000}
