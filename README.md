@@ -12,6 +12,8 @@
 
 - обучение модели RandomForestClassifier  и нейронной сети PyTorch;
 
+- Автоматическая проверка качества входных данных с помощью Great Expectations
+
 - Экспорт нейронной сети в формат ONNX для ускорения инференса.
 
 - Flask API с эндпоинтами `/health` и `/predict`;
@@ -25,6 +27,8 @@
 - Автоматизированное тестирование API с помощью pytes;
 
 - CI/CD на базе GitHub Actions;
+
+- Отслеживание экспериментов, метрик и моделей с помощью MLflow.
 
 - Версионирование данных с помощью DVC;
 
@@ -41,19 +45,18 @@ credit-card-ml-deployment/
 │
 ├── app/
 │   ├── api.py
-│   ├── model_handler.py
-│   └── __init__.py
+│   └── model_handler.py
 │
 ├── data/
 │   ├── raw/
+│   │   ├── UCI_Credit_Card.csv.dvc
+│   │   └── .gitignore
 │   └── processed/
 │
 ├── docker/
 │   └── Dockerfile
 │
 ├── kubernetes/
-│   ├── deployment.yaml
-│   └── service.yaml
 │
 ├── monitoring/
 │   ├── grafana-deployment.yaml
@@ -63,31 +66,37 @@ credit-card-ml-deployment/
 │   └── prometheus-service.yaml
 │
 ├── models/
+│   ├── .gitignore
 │   ├── model_v1.joblib
 │   ├── features.json
-│   ├── neural_network.pth
 │   ├── neural_network.onnx
-│   └── neural_network_scaler.joblib
+│   └── neural_network.pth
 │
 ├── reports/
+│   ├── .gitignore
 │   ├── metrics_v1.json
-│   ├── neural_network_metrics.json
-│   └── benchmark.json
+│   ├── benchmark.json
+│   └── neural_network_metrics.json
 │
 ├── screenshots/
 │
 ├── src/
+│   ├── data/
+│   │   └── validate_data.py
 │   └── models/
 │       ├── train_model.py
 │       ├── train_neural_network.py
 │       └── benchmark.py
 │
 ├── tests/
-│   └── test_api.py
+│   ├── test_api.py
+│   └── test_data_validation.py
 │
-├── ab_test_plan.md
+├── .dvc/
+├── dvc.yaml
+├── dvc.lock
 ├── docker-compose.yml
-├── pytest.ini
+├── ab_test_plan.md
 ├── request.json
 ├── requirements.txt
 └── README.md
@@ -125,6 +134,8 @@ CI/CD
 GitHub Actions
 
 DVC
+
+MLflow
 
 Git, GitHub
 
