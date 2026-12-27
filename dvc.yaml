@@ -1,0 +1,22 @@
+
+stages:
+  validate:
+    cmd: python src/data/validate_data.py
+    deps:
+      - data/raw/UCI_Credit_Card.csv
+      - src/data/validate_data.py
+    outs:
+      - reports/data_validation.json
+
+  train:
+    cmd: python src/models/train_model.py
+    deps:
+      - data/raw/UCI_Credit_Card.csv
+      - src/models/train_model.py
+      - src/data/validate_data.py
+      - reports/data_validation.json
+    outs:
+      - models/model_v1.joblib
+      - models/features.json
+    metrics:
+      - reports/metrics_v1.json

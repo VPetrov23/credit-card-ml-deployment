@@ -1,0 +1,50 @@
+schema: '2.0'
+stages:
+  validate:
+    cmd: python src/data/validate_data.py
+    deps:
+    - path: data/raw/UCI_Credit_Card.csv
+      hash: md5
+      md5: 940b416bb13a9b24bb5c9e1589284005
+      size: 2862995
+    - path: src/data/validate_data.py
+      hash: md5
+      md5: e31b41172f097528af762828cd2980cb
+      size: 3294
+    outs:
+    - path: reports/data_validation.json
+      hash: md5
+      md5: ecbafe12a3508ced13b1b1a78b71dbf9
+      size: 132
+  train:
+    cmd: python src/models/train_model.py
+    deps:
+    - path: data/raw/UCI_Credit_Card.csv
+      hash: md5
+      md5: 940b416bb13a9b24bb5c9e1589284005
+      size: 2862995
+    - path: reports/data_validation.json
+      hash: md5
+      md5: ecbafe12a3508ced13b1b1a78b71dbf9
+      size: 132
+    - path: src/data/validate_data.py
+      hash: md5
+      md5: e31b41172f097528af762828cd2980cb
+      size: 3294
+    - path: src/models/train_model.py
+      hash: md5
+      md5: 94dc513316c70fb834c58598d71afd07
+      size: 3320
+    outs:
+    - path: models/features.json
+      hash: md5
+      md5: 477fa44ddf9d3d0bdb6430aedaae8200
+      size: 328
+    - path: models/model_v1.joblib
+      hash: md5
+      md5: 847ed669070f841df545afd2ae88b219
+      size: 5489273
+    - path: reports/metrics_v1.json
+      hash: md5
+      md5: ac6291c2a24280d9c280918fe2889415
+      size: 87

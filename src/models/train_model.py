@@ -1,31 +1,46 @@
-import os
 import json
+from pathlib import Path
+
 import joblib
 import pandas as pd
+import sys
+
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import (
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 
+# Корневая директория проекта
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 
-DATA_PATH = "data/raw/UCI_Credit_Card.csv"
-MODEL_PATH = "models/model_v1.joblib"
-FEATURES_PATH = "models/features.json"
-METRICS_PATH = "reports/metrics_v1.json"
+from src.data.validate_data import validate_dataframe
+
+DATA_PATH = ROOT / "data/raw/UCI_Credit_Card.csv"
+MODEL_PATH = ROOT / "models/model_v1.joblib"
+FEATURES_PATH = ROOT / "models/features.json"
+METRICS_PATH = ROOT / "reports/metrics_v1.json"
 
 TARGET_COL = "default.payment.next.month"
 
-# загрузка датасета
-def load_data(path):
-    df = pd.read_csv(path)
-    return df
 
-# предобработка данных
+# Загрузка датасета
+def load_data(path):
+    return pd.read_csv(path)
+
+
+# Предобработка данных
 def preprocessing(df):
     if "ID" in df.columns:
         df = df.drop(columns=["ID"])
     return df
 
-# обучение модели, расчет метрик, сохранение признаков
+
+# Обучение модели
 def train_model(df):
     df = preprocessing(df)
 
@@ -64,8 +79,12 @@ def train_model(df):
 
     return model, metrics, feature_names
 
-# сохраняем модель, список признаков, метрики
+
+# Сохранение результатов
 def save_model(model, metrics, feature_names):
+    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+    FEATURES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    METRICS_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     joblib.dump(model, MODEL_PATH)
 
@@ -77,16 +96,31 @@ def save_model(model, metrics, feature_names):
 
 
 def main():
+    print("Loading data...")
     df = load_data(DATA_PATH)
 
+    # Проверка качества данных перед обучением
+    print("\nValidating data with Great Expectations...")
+
+    if not validate_dataframe(df):
+        raise ValueError(
+            "Data validation failed. Model training aborted."
+        )
+
+    print("Data validation passed!")
+
+    # Обучение
+    print("\nTraining Random Forest...")
     model, metrics, feature_names = train_model(df)
 
+    # Сохранение
     save_model(model, metrics, feature_names)
 
+    print("\nTraining completed!")
     print("Model saved to:", MODEL_PATH)
     print("Features saved to:", FEATURES_PATH)
     print("Metrics saved to:", METRICS_PATH)
-    print(metrics)
+    print("Metrics:", metrics)
 
 
 if __name__ == "__main__":
