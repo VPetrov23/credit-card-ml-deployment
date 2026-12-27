@@ -3,27 +3,41 @@
 
 ## **Описание проекта**
 
-В рамках проекта разработан сервис машинного обучения для прогнозирования дефолта по кредитным картам.
+В рамках проекта разработан и внедрён сервис машинного обучения для прогнозирования вероятности дефолта по кредитным картам.
+
+Цель проекта — построение полного цикла разработки и эксплуатации ML-модели: от подготовки данных и обучения до контейнеризации, развёртывания, тестирования и мониторинга.
 
 
 Сервис включает:
 
-- обучение модели RandomForestClassifier;
+- обучение модели RandomForestClassifier  и нейронной сети PyTorch;
+
+- Экспорт нейронной сети в формат ONNX для ускорения инференса.
 
 - Flask API с эндпоинтами `/health` и `/predict`;
 
 - Docker-контейнеризацию;
 
-- Предложение дополнительных метрик, инструментов для масштабирования, логирования;
+- Оркестрация приложения с помощью Kubernetes;
 
-- План A/B-тестирования
+- Мониторинг сервиса с использованием Prometheus и Grafana.
+
+- Автоматизированное тестирование API с помощью pytes;
+
+- CI/CD на базе GitHub Actions;
+
+- Версионирование данных с помощью DVC;
 
 ---
 
 ## **Структура проекта**
 
 ```
-credit-card-default-ab-testing/
+credit-card-ml-deployment/
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 │
 ├── app/
 │   ├── api.py
@@ -31,30 +45,49 @@ credit-card-default-ab-testing/
 │   └── __init__.py
 │
 ├── data/
-│   └── raw/
-│       └── UCI_Credit_Card.csv
+│   ├── raw/
+│   └── processed/
 │
 ├── docker/
 │   └── Dockerfile
 │
+├── kubernetes/
+│   ├── deployment.yaml
+│   └── service.yaml
+│
+├── monitoring/
+│   ├── grafana-deployment.yaml
+│   ├── grafana-service.yaml
+│   ├── prometheus-config.yaml
+│   ├── prometheus-deployment.yaml
+│   └── prometheus-service.yaml
+│
 ├── models/
 │   ├── model_v1.joblib
-│   └── features.json
+│   ├── features.json
+│   ├── neural_network.pth
+│   ├── neural_network.onnx
+│   └── neural_network_scaler.joblib
 │
 ├── reports/
-│   └── metrics_v1.json
+│   ├── metrics_v1.json
+│   ├── neural_network_metrics.json
+│   └── benchmark.json
+│
+├── screenshots/
 │
 ├── src/
 │   └── models/
-│       └── train_model.py
+│       ├── train_model.py
+│       ├── train_neural_network.py
+│       └── benchmark.py
 │
-├── screenshots/
-│   ├── DockerDesktop.JPG
-│   ├── health.JPG
-│   └── predict.JPG
+├── tests/
+│   └── test_api.py
 │
 ├── ab_test_plan.md
 ├── docker-compose.yml
+├── pytest.ini
 ├── request.json
 ├── requirements.txt
 └── README.md
@@ -62,6 +95,51 @@ credit-card-default-ab-testing/
 
 ---
 
+## **Используемые технологии**
+
+
+Python 3.12
+
+Pandas, NumPy
+
+Scikit-learn
+
+PyTorch
+
+ONNX
+
+API
+
+Flask
+
+Docker
+
+Kubernetes
+
+Prometheus, Grafana
+
+Pytest
+
+CI/CD
+
+GitHub Actions
+
+DVC
+
+Git, GitHub
+
+
+### **Обучение модели**
+
+Для решения задачи использовался датасет Default of Credit Card Clients.
+
+Были реализованы и сравнены три варианта инференса:
+
+Random Forest — классическая модель машинного обучения.
+
+Neural Network (PyTorch) — нейронная сеть.
+
+Neural Network (ONNX) — оптимизированная версия нейронной сети.
 
 ## **Запуск локально**
 
@@ -76,12 +154,28 @@ pip install -r requirements.txt
 python app/api.py
 ```
 
+Установка зависимостей:
 
-### **Обучение модели**
+```bash
+pip install -r requirements.txt
+```
+
+Запуск API:
+
+```bash
+python app/api.py
+```
+
+По умолчанию сервис доступен на порту 5000.
+
+## **Обучение моделей**
 
 ```bash
 python src/models/train_model.py
+```
 
+```bash
+python src/models/train_neural_network.py
 ```
 
 ## API
@@ -111,40 +205,21 @@ curl.exe http://127.0.0.1:5000/health
 curl.exe -X POST http://127.0.0.1:5000/predict -H "Content-Type: application/json" -d "@request.json"
 ```
 
-Пример запроса:
-```JSON
-{
-  "LIMIT_BAL": 20000,
-  "SEX": 2,
-  "EDUCATION": 2,
-  "MARRIAGE": 1,
-  "AGE": 24,
-  "PAY_0": 2,
-  "PAY_2": 2,
-  "PAY_3": 0,
-  "PAY_4": 0,
-  "PAY_5": 0,
-  "PAY_6": 0,
-  "BILL_AMT1": 3913,
-  "BILL_AMT2": 3102,
-  "BILL_AMT3": 689,
-  "BILL_AMT4": 0,
-  "BILL_AMT5": 0,
-  "BILL_AMT6": 0,
-  "PAY_AMT1": 0,
-  "PAY_AMT2": 689,
-  "PAY_AMT3": 0,
-  "PAY_AMT4": 0,
-  "PAY_AMT5": 0,
-  "PAY_AMT6": 0
-}
-```
 
 Пример ответа:
 ```json
 {"prediction":1,"probability":0.7898}
 ```
 
+### GET /metrics
+
+Получение метрик работы приложения в формате Prometheus.
+
+```bash
+curl.exe http://127.0.0.1:5000/metrics
+```
+
+Собираются метрики HTTP-запросов, времени ответа, количества предсказаний и ошибок.
 
 ---
 
@@ -153,108 +228,140 @@ curl.exe -X POST http://127.0.0.1:5000/predict -H "Content-Type: application/jso
 Сборка:
 
 ```bash
-docker build -f docker/Dockerfile -t credit-card-default-service .
+docker build -f docker/Dockerfile -t credit-card-default-service:v2 .
 ```
 
 Запуск:
 
 ```bash
-docker pull vpetrov23ml/credit-card-default-service:v1
-docker run -p 5000:5000 vpetrov23ml/credit-card-default-service:v1
+docker run -p 5000:5000 credit-card-default-service:v2
 ```
 
----
+## **Развёртывание в Kubernetes**
 
-## **Docker Hub**
+Для оркестрации контейнеризированного приложения используется Kubernetes.
 
-https://hub.docker.com/r/vpetrov23ml/credit-card-default-service
+Реализованы:
 
----
+Deployment для управления экземплярами приложения.
 
+Service типа NodePort для предоставления доступа к API.
 
-## **Архитектура сервиса (концепт):**
+Readiness Probe для проверки готовности приложения.
 
+Liveness Probe для контроля работоспособности контейнера.
 
-### **Монолит vs микросервисы**
+Ограничения и запросы вычислительных ресурсов CPU и RAM.
 
-В рамках данного учебного проекта выбран **монолитный подход**.
+Применение конфигураций:
 
-Причины:
+kubectl apply -f kubernetes/deployment.yaml
+kubectl apply -f kubernetes/service.yaml
 
-- простота реализации;
+Проверка состояния:
 
-- быстрее разработка и деплой;
+kubectl get deployments
+kubectl get pods
+kubectl get services
 
-- нет необходимости масштабирования;
+Для локального доступа к API:
 
+kubectl port-forward service/credit-card-service 5001:5000
 
-### **Концепт брокеров сообщений**
+После этого API доступен по адресу http://localhost:5001.
 
-В будущем можно использовать **RabbitMQ** для:
+## **Мониторинг: Prometheus и Grafana**
 
-- асинхронной обработки запросов;
+Для мониторинга приложения реализована связка Prometheus и Grafana.
 
-- необходимости внедрения инфраструктуры с участием очереди;
+Prometheus собирает метрики с API через эндпоинт /metrics.
 
-- логирования
----
+Grafana используется для визуализации состояния сервиса.
 
-### **Логирование**
+В мониторинг включены:
 
-Для сбора и анализа логов может использоваться ELK-стек (Elasticsearch, Logstash, Kibana), который позволяет:
+Общее количество предсказаний.
 
-- мониторить работу сервиса
+Количество ошибок.
 
-- анализировать поведение модели
+Среднее время обработки запросов.
 
-- отслеживать ошибки
+Количество HTTP-запросов в секунду.
 
-- визуализировать метрики
+Доступность сервиса.
 
+Развёртывание компонентов:
 
-Также можно использовать связку Prometheus (для сбора и хранения метрик, а также для настройки системы мониторинга и оповещений ) и Grafana (для визуализации данных).
+kubectl apply -f monitoring/prometheus-config.yaml
 
-## **Оркестрация**
+kubectl apply -f monitoring/prometheus-deployment.yaml
 
-В рамках проекта создан файл docker-compose.yml
-
-Запуск:
-
-```bash
-docker compose up --build
-```
-
-
-## **Обзор инструментов MLops (концепт)**
-
-
-### **DVC**
-
-
-**DVC** позволяет управлять версиями файлов и каталогов данных, промежуточными результатами и моделями ML с использованием системы Git.
-
-
-### **MLflow**
-
-**MLflow** используется для логирования экспериментов, хранения кода, данных, результатов обучения.
+kubectl apply -f monitoring/prometheus-service.yaml
 
 
 
-## **Бизнес-метрики**
+kubectl apply -f monitoring/grafana-deployment.yaml
 
-- Ожидаемые финансовые потери (рассчитываются на основе вероятности дефолта и суммы кредита);
+kubectl apply -f monitoring/grafana-service.yaml
 
-- Default Rate - отношение дефолтов к количеству одобренных кредитов.
+Проверка:
 
----
+kubectl get pods -n monitoring
 
-## **Организация A/B-тестирования**
+kubectl get services -n monitoring
 
-См. ab_test_plan.md
+Для доступа к Prometheus:
 
----
+kubectl port-forward service/prometheus 9090:9090 -n monitoring
 
-## Демонстрация работы
+Адрес: http://localhost:9090.
 
-Скриншоты работы сервиса находятся в папке `screenshots/`
+Для доступа к Grafana:
 
+kubectl port-forward service/grafana 3000:3000 -n monitoring
+
+Адрес: http://localhost:3000.
+
+В Grafana настроен источник данных Prometheus и создан дашборд Credit Scoring Monitoring.
+
+
+## **Тестирование и CI/CD**
+
+
+Для проверки API реализованы автоматизированные тесты на pytest.
+
+Покрываются следующие сценарии:
+
+Успешная проверка доступности сервиса.
+
+Успешное получение предсказания.
+
+Обработка запроса с отсутствующими признаками.
+
+Обработка запроса без JSON-тела.
+
+Запуск тестов:
+
+python -m pytest tests/ -v
+
+Текущий результат: 4 теста пройдены успешно.
+
+Для автоматизации проверки проекта используется GitHub Actions.
+
+Pipeline включает два последовательных этапа:
+
+test — установка зависимостей и запуск автоматизированных тестов.
+
+docker-build — сборка Docker-образа после успешного прохождения тестирования.
+
+Workflow запускается при push и pull request в ветку main.
+
+
+## **Версионирование данных**
+
+
+Для контроля версий датасета используется DVC.
+
+Исходные данные находятся в data/raw/, а файл .dvc позволяет отслеживать версию датасета средствами Git и DVC.
+
+Это обеспечивает возможность воспроизведения экспериментов с использованием соответствующей версии данных.
